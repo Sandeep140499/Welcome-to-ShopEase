@@ -7,11 +7,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAddress } from "@/contexts/AddressContext";
-import { useToast } from "@/hooks/use-toast";
+import { useAddress, Address } from "@/contexts/AddressContext";
+import { toast } from "sonner";
 
 interface AddressFormData {
-  id?: string;
   name: string;
   street: string;
   city: string;
@@ -21,8 +20,7 @@ interface AddressFormData {
 }
 
 const AddressList = () => {
-  const { addresses, addAddress, updateAddress, removeAddress, setSelectedAddress } = useAddress();
-  const { toast } = useToast();
+  const { addresses, addAddress, updateAddress, removeAddress, selectAddress } = useAddress();
   const navigate = useNavigate();
   
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -41,15 +39,17 @@ const AddressList = () => {
     
     if (!currentAddress.name || !currentAddress.street || !currentAddress.city || 
         !currentAddress.state || !currentAddress.zipCode || !currentAddress.phone) {
-      toast({
-        title: "Missing information",
-        description: "Please fill in all address fields.",
-        variant: "destructive",
-      });
+      toast.error("Please fill in all address fields.");
       return;
     }
     
-    addAddress(currentAddress);
+    // Add default values for country and isDefault
+    addAddress({
+      ...currentAddress,
+      country: "United States", // Default country
+      isDefault: addresses.length === 0 // Make default if first address
+    });
+    
     setIsAddDialogOpen(false);
     setCurrentAddress({
       name: "",
@@ -60,52 +60,55 @@ const AddressList = () => {
       phone: "",
     });
     
-    toast({
-      title: "Address added",
-      description: "Your new address has been added successfully.",
-    });
+    toast.success("Your new address has been added successfully.");
   };
   
   const handleEditAddress = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!currentAddress.id || !currentAddress.name || !currentAddress.street || 
+    if (!currentAddress.name || !currentAddress.street || 
         !currentAddress.city || !currentAddress.state || !currentAddress.zipCode || 
         !currentAddress.phone) {
-      toast({
-        title: "Missing information",
-        description: "Please fill in all address fields.",
-        variant: "destructive",
-      });
+      toast.error("Please fill in all address fields.");
       return;
     }
     
-    updateAddress(currentAddress);
+    // We need the id to update an address
+    const addressId = (currentAddress as any).id;
+    if (!addressId) {
+      toast.error("Address ID is missing.");
+      return;
+    }
+    
+    updateAddress(addressId, {
+      name: currentAddress.name,
+      street: currentAddress.street,
+      city: currentAddress.city,
+      state: currentAddress.state,
+      zipCode: currentAddress.zipCode,
+      phone: currentAddress.phone
+    });
+    
     setIsEditDialogOpen(false);
     
-    toast({
-      title: "Address updated",
-      description: "Your address has been updated successfully.",
-    });
+    toast.success("Your address has been updated successfully.");
   };
   
   const handleSelectAddress = (addressId: string) => {
-    setSelectedAddress(addressId);
+    selectAddress(addressId);
     navigate("/checkout");
   };
   
-  const openEditDialog = (address: AddressFormData) => {
-    setCurrentAddress(address);
+  const openEditDialog = (address: Address) => {
+    setCurrentAddress({
+      ...address,
+    });
     setIsEditDialogOpen(true);
   };
   
   const handleRemoveAddress = (addressId: string) => {
     removeAddress(addressId);
-    
-    toast({
-      title: "Address removed",
-      description: "Your address has been removed successfully.",
-    });
+    toast.info("Your address has been removed successfully.");
   };
   
   const AddressForm = ({ onSubmit }: { onSubmit: (e: React.FormEvent) => void }) => (

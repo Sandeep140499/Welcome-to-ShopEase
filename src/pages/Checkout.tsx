@@ -5,33 +5,25 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/contexts/CartContext";
-import { useToast } from "@/hooks/use-toast";
 import { useAddress } from "@/contexts/AddressContext";
+import { toast } from "sonner";
 
 const Checkout = () => {
-  const { cart, total, clearCart } = useCart();
-  const { addresses, selectedAddressId } = useAddress();
-  const { toast } = useToast();
+  const { items, getCartTotal, clearCart } = useCart();
+  const { addresses, selectedAddress } = useAddress();
   const navigate = useNavigate();
   const [paymentMethod, setPaymentMethod] = useState("credit");
   
-  const selectedAddress = addresses.find(address => address.id === selectedAddressId);
+  const total = getCartTotal();
   
   const handleCheckout = () => {
-    if (!selectedAddressId) {
-      toast({
-        title: "No delivery address selected",
-        description: "Please select a delivery address before proceeding.",
-        variant: "destructive",
-      });
+    if (!selectedAddress) {
+      toast.error("No delivery address selected. Please select a delivery address before proceeding.");
       return;
     }
     
     // Process payment (in a real app this would call an API)
-    toast({
-      title: "Processing payment...",
-      description: "Please wait while we process your payment.",
-    });
+    toast.success("Processing payment... Please wait while we process your payment.");
     
     // Simulate payment processing
     setTimeout(() => {
@@ -40,7 +32,7 @@ const Checkout = () => {
     }, 1500);
   };
   
-  if (cart.length === 0) {
+  if (items.length === 0) {
     return (
       <div className="container flex flex-col items-center justify-center px-4 py-16 text-center">
         <h1 className="mb-2 text-2xl font-bold">Your cart is empty</h1>
@@ -136,7 +128,7 @@ const Checkout = () => {
               <CardTitle>Order Summary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {cart.map((item) => (
+              {items.map((item) => (
                 <div key={item.product.id} className="flex justify-between">
                   <div>
                     <p className="font-medium">{item.product.name}</p>
